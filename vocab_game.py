@@ -1,71 +1,55 @@
 import time
 import streamlit as st
 
+st.set_page_config(page_title="เกมเติมศัพท์จับเวลา", page_icon="⏱️")
+
 st.title("⏱️ เกมเติมศัพท์จับเวลา")
 
-# 1. กำหนดค่าเริ่มต้นใน session_state ถ้ายังไม่มี
-if "ans1_val" not in st.session_state:
-    st.session_state.ans1_val = ""
-if "ans2_val" not in st.session_state:
-    st.session_state.ans2_val = ""
-if "ans3_val" not in st.session_state:
-    st.session_state.ans3_val = ""
-if "ans4_val" not in st.session_state:
-    st.session_state.ans4_val = ""
+# 1. กำหนดค่าเริ่มต้นใน session_state
+defaults = {
+    "ans1": "",
+    "ans2": "",
+    "ans3": "",
+    "ans4": "",
+    "is_ended": False,
+    "game_started": False,
+}
+for key, value in defaults.items():
+    if key not in st.session_state:
+        st.session_state[key] = value
 
 
-# 📌 ฟังก์ชันเคลียร์ค่าเมื่อกดปุ่มเริ่มใหม่
+# 📌 ฟังก์ชันเริ่มเกมใหม่
 def reset_game():
-    st.session_state.ans1_val = ""  # เคลียร์ค่าช่องข้อ 1
-    st.session_state.ans2_val = ""  # เคลียร์ค่าช่องข้อ 2
-    st.session_state.ans3_val = ""  # เคลียร์ค่าช่องข้อ 3
-    st.session_state.ans4_val = ""  # เคลียร์ค่าช่องข้อ 4
-    st.session_state.start = time.time()  # เริ่มเวลาใหม่
-    st.session_state.is_ended = False  # ปิด Dialog
+    st.session_state.ans1 = ""
+    st.session_state.ans2 = ""
+    st.session_state.ans3 = ""
+    st.session_state.ans4 = ""
+    st.session_state.start = time.time()
+    st.session_state.is_ended = False
+    st.session_state.game_started = True
 
 
-# ----------------------------------------------------
-# 📌 ฟังก์ชัน MessageBox (Dialog)
-# ----------------------------------------------------
+# 📌 Dialog แสดงผลลัพธ์
 @st.dialog("📊 สรุปผลการเล่นเกม")
 def show_result_dialog(ans1, ans2, ans3, ans4):
     st.balloons()
     score = 0
+    answers = [
+        ("ข้อ 1", ans1.strip().lower(), "apple"),
+        ("ข้อ 2", ans2.strip().lower(), "fish"),
+        ("ข้อ 3", ans3.strip().lower(), "dog"),
+        ("ข้อ 4", ans4.strip().lower(), "banana"),
+    ]
 
-    u_ans1 = ans1.strip().lower()
-    u_ans2 = ans2.strip().lower()
-    u_ans3 = ans3.strip().lower()
-    u_ans4 = ans4.strip().lower()
+    for label, u_ans, correct_ans in answers:
+        if u_ans == correct_ans:
+            st.success(f"✅ {label}: ถูกต้อง")
+            score += 1
+        else:
+            st.error(f"❌ {label}: ยังไม่ถูกต้อง (คุณตอบ '{u_ans}')")
 
-    # ตรวจข้อ 1
-    if u_ans1 == "apple":
-        st.success("✅ ข้อ 1: ถูกต้อง")
-        score += 1
-    else:
-        st.error(f"❌ ข้อ 1: ยังไม่ถูกต้อง (คุณตอบ '{u_ans1}')")
-
-    # ตรวจข้อ 2
-    if u_ans2 == "fish":
-        st.success("✅ ข้อ 2: ถูกต้อง")
-        score += 1
-    else:
-        st.error(f"❌ ข้อ 2: ยังไม่ถูกต้อง (คุณตอบ '{u_ans2}')")
-
-    # ตรวจข้อ 3
-    if u_ans3 == "dog":
-        st.success("✅ ข้อ 3: ถูกต้อง")
-        score += 1
-    else:
-        st.error(f"❌ ข้อ 3: ยังไม่ถูกต้อง (คุณตอบ '{u_ans3}')")
-
-    # ตรวจข้อ 4
-    if u_ans4 == "banana":
-        st.success("✅ ข้อ 4: ถูกต้อง")
-        score += 1
-    else:
-        st.error(f"❌ ข้อ 4: ยังไม่ถูกต้อง (คุณตอบ '{u_ans4}')")
-
-    st.info(f"🏆 ได้คะแนนรวม: {score} คะแนน")
+    st.info(f"🏆 ได้คะแนนรวม: {score} / 4 คะแนน")
 
     if score == 4:
         st.success("🎉 You win!")
@@ -76,11 +60,12 @@ def show_result_dialog(ans1, ans2, ans3, ans4):
 # ----------------------------------------------------
 # 1. ปุ่มเริ่มเล่นเกม
 # ----------------------------------------------------
-st.button("🎮 เริ่มเล่นเกม", on_click=reset_game)
+st.button("🎮 เริ่มเล่นเกม / รีเซ็ต", on_click=reset_game)
 
-# 2. แถบแสดงเวลานับถอยหลัง
-if "start" in st.session_state and not st.session_state.get("is_ended", False):
-    time_left = int(30 - (time.time() - st.session_state.start))
+# 2. การจัดการเวลาและการนับถอยหลัง
+if st.session_state.game_started and not st.session_state.is_ended:
+    elapsed = time.time() - st.session_state.start
+    time_left = max(0, int(30 - elapsed))
 
     if time_left > 0:
         st.error(f"⏳ เหลือเวลา: {time_left} วินาที")
@@ -90,44 +75,46 @@ if "start" in st.session_state and not st.session_state.get("is_ended", False):
 
 st.divider()
 
-# 3. ช่องรับคำตอบ (ใช้ value ผูกกับตัวแปรตรงๆ เพื่อสั่งเคลียร์ได้)
+# 3. ช่องรับคำตอบ (ผูกกับ key ใน session_state โดยตรง)
 ans1 = st.text_input(
     "ข้อ 1: An `a _ _ l e` a day keeps the doctor away. 🍎",
-    value=st.session_state.ans1_val,
+    key="ans1",
+    disabled=not st.session_state.game_started or st.session_state.is_ended,
 )
 ans2 = st.text_input(
     "ข้อ 2: Cats love to eat `f _ s h`. 🐟",
-    value=st.session_state.ans2_val,
+    key="ans2",
+    disabled=not st.session_state.game_started or st.session_state.is_ended,
 )
 ans3 = st.text_input(
     "ข้อ 3: A `d _ g` is man's best friend. 🐶",
-    value=st.session_state.ans3_val,
+    key="ans3",
+    disabled=not st.session_state.game_started or st.session_state.is_ended,
 )
 ans4 = st.text_input(
     "ข้อ 4: Monkeys love to eat `b _ n _ n a`. 🍌",
-    value=st.session_state.ans4_val,
+    key="ans4",
+    disabled=not st.session_state.game_started or st.session_state.is_ended,
 )
 
-# อัปเดตค่าล่าสุดเข้าตัวแปร
-st.session_state.ans1_val = ans1
-st.session_state.ans2_val = ans2
-st.session_state.ans3_val = ans3
-st.session_state.ans4_val = ans4
-
-
-# 4. ปุ่มส่งคำตอบ
-if "start" in st.session_state and not st.session_state.get("is_ended", False):
-    if st.button("📥 ส่งคำตอบ"):
+# 4. ปุ่มส่งคำตอบและการรีเฟรชหน้าจอ
+if st.session_state.game_started and not st.session_state.is_ended:
+    if st.button("📥 ส่งคำตอบ", type="primary"):
         st.session_state.is_ended = True
         st.rerun()
 
+    # ลูปรีเฟรชเฉพาะตอนที่เกมยังดำเนินอยู่
     time.sleep(1)
     st.rerun()
 
-# 5. แสดง Dialog ผลลัพธ์
-if st.session_state.get("is_ended", False):
-    show_result_dialog(ans1, ans2, ans3, ans4)
+# 5. แสดง Dialog ผลลัพธ์เมื่อเกมจบ
+if st.session_state.is_ended:
+    show_result_dialog(
+        st.session_state.ans1,
+        st.session_state.ans2,
+        st.session_state.ans3,
+        st.session_state.ans4,
+    )
 
 st.divider()
-st.write("นางสาวภัคชาภา ฉลาดวงศ์ เลขที่13 ม.4/9)
-
+st.caption("จัดทำโดย: นางสาวภัคชาภา ฉลาดวงศ์ เลขที่ 13 ม.4/9")
